@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bengaluru Ride Quality Index</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F2A1C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RQI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F2F4EE; --surface: #FFFFFF; --ink: #16231C; --muted: #56675C; --line: #D6DDD5;
+  --green: #1E6B41; --yellow: #F5C518; --red: #B3261E; --amber: #8A5B00;
+  --field: #F8FAF7; --tint: #E6EEE3; --shadow: rgba(22, 35, 28, 0.12);
+  --meter: #0F2A1C; --meter-dim: #7C9B87; --focus: #1E6B41; --on-yellow: #16231C;
+  --map-bg: #E9EFE6;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1712; --surface: #16221B; --ink: #E6EEE8; --muted: #9DB0A4; --line: #2A3A31;
+    --green: #5BC28A; --red: #F2867D; --amber: #E5B547; --field: #111B15; --tint: #1C2C23;
+    --shadow: rgba(0, 0, 0, 0.35); --meter: #0A1F14; --meter-dim: #6A8C78; --focus: #F5C518;
+    --map-bg: #111B15;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1712; --surface: #16221B; --ink: #E6EEE8; --muted: #9DB0A4; --line: #2A3A31;
+  --green: #5BC28A; --red: #F2867D; --amber: #E5B547; --field: #111B15; --tint: #1C2C23;
+  --shadow: rgba(0, 0, 0, 0.35); --meter: #0A1F14; --meter-dim: #6A8C78; --focus: #F5C518;
+  --map-bg: #111B15;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.display { font-family: "Bricolage Grotesque", "Public Sans", system-ui, sans-serif; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Top bar */
+.top { max-width: 1080px; margin: 0 auto; padding: 18px 20px 6px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 40px; height: 40px; border-radius: 11px; background: var(--meter); border: 2px solid var(--yellow); display: grid; place-items: center; }
+.brand-mark span { font: 800 0.8rem/1 "Bricolage Grotesque", system-ui, sans-serif; color: var(--yellow); letter-spacing: 0.02em; }
+.brand b { display: block; font: 700 1.05rem/1.1 "Bricolage Grotesque", system-ui, sans-serif; }
+.brand small { color: var(--muted); font-size: 0.8rem; }
+
+.stepper { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.stepper li button {
+  display: flex; align-items: center; gap: 8px; border: 0; background: transparent; cursor: pointer;
+  padding: 6px 10px 6px 6px; border-radius: 999px; color: var(--muted); font-size: 0.875rem; font-weight: 600; min-height: 40px;
+}
+.stepper li button:disabled { cursor: default; opacity: 0.6; }
+.stepper .dot {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem;
+  border: 1.5px solid var(--line); background: var(--surface);
+}
+.stepper li.done .dot { background: var(--green); border-color: var(--green); color: var(--surface); }
+.stepper li.current button { color: var(--ink); background: var(--surface); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+.stepper li.current .dot { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
+@media (max-width: 640px) {
+  .stepper li:not(.current) .lbl { display: none; }
+  .stepper li button { padding: 6px; }
+  .stepper li.current button { padding-right: 12px; }
+}
+
+main { max-width: 1080px; margin: 0 auto; padding: 14px 20px 0; }
+.step h1 { font-family: "Bricolage Grotesque", "Public Sans", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.8rem, 4.2vw, 2.7rem); line-height: 1.05; letter-spacing: -0.02em; margin: 10px 0 8px; }
+.step h1:focus { outline: none; }
+.lead { color: var(--muted); margin: 0 0 22px; max-width: 60ch; }
+
+/* Vehicle cards */
+.vgroup { font: 700 1.05rem/1.2 "Bricolage Grotesque", system-ui, sans-serif; margin: 18px 0 10px; color: var(--muted); }
+.vgroup:first-child { margin-top: 0; }
+.vgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 820px) { .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.acb {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin-left: 4px;
+  font: 700 0.7rem/1 "Public Sans", system-ui, sans-serif; padding: 3px 7px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.acb.on { color: #1F6FA8; border-color: #9CC8E6; background: #EAF4FB; }
+:root[data-theme="dark"] .acb.on { color: #9CD3F5; border-color: #2D5873; background: #12242F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .acb.on { color: #9CD3F5; border-color: #2D5873; background: #12242F; } }
+.acb svg { width: 11px; height: 11px; }
+.vcard {
+  position: relative; text-align: left; cursor: pointer; border-radius: 20px; padding: 0 0 14px;
+  background: var(--surface); border: 2px solid var(--line); overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.vcard:hover { transform: translateY(-2px); }
+.vcard[aria-checked="true"] { border-color: var(--yellow); box-shadow: 0 6px 20px var(--shadow); }
+.vcard .art { background: var(--tint); aspect-ratio: 5 / 3; display: grid; place-items: center; padding: 8px 10px 0; }
+.vcard .art svg { width: 100%; height: auto; max-height: 100%; }
+.vcard .name { display: block; font: 700 1.15rem/1.2 "Bricolage Grotesque", system-ui, sans-serif; margin: 12px 14px 2px; }
+.vcard .sub { display: block; color: var(--muted); font-size: 0.85rem; margin: 0 14px; }
+.vcard .tick {
+  position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--yellow); color: var(--on-yellow); display: none; place-items: center; font-weight: 800;
+}
+.vcard[aria-checked="true"] .tick { display: grid; }
+@media (prefers-reduced-motion: reduce) { .vcard { transition: none; } .vcard:hover { transform: none; } }
+
+/* Settings */
+.hero { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.hero .art { width: 150px; flex: none; background: var(--tint); border-radius: 18px; padding: 8px 10px 2px; }
+.hero .art svg { width: 100%; height: auto; display: block; }
+.hero h1 { margin-top: 0; }
+.hero .lead { margin-bottom: 0; }
+@media (max-width: 560px) { .hero { flex-direction: column; align-items: flex-start; } .hero .art { width: 130px; } }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.scard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; }
+.scard label { display: block; font-weight: 700; margin-bottom: 2px; }
+.scard .hint { display: block; color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+
+label { font-weight: 600; font-size: 0.9rem; }
+.field { position: relative; }
+input[type="text"], input[type="number"] {
+  width: 100%; font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; min-height: 46px;
+}
+.field.unit input { padding-right: 62px; }
+.field .u { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+input[aria-invalid="true"] { border-color: var(--red); }
+input[type="range"] { width: 100%; accent-color: var(--green); min-height: 34px; }
+
+details.adv { margin-top: 14px; border: 1px dashed var(--line); border-radius: 16px; padding: 12px 16px; }
+details.adv summary { cursor: pointer; font-weight: 700; }
+details.adv .cards { margin-top: 12px; }
+.note { color: var(--muted); font-size: 0.85rem; margin: 14px 0 0; }
+.linkbtn { border: 0; background: none; color: var(--green); font-weight: 700; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Ride form */
+.chip {
+  display: inline-flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; padding: 4px 8px 4px 4px; margin-bottom: 18px; max-width: 100%;
+}
+.chip > span:not(.mini) { min-width: 0; }
+.chip .mini { flex: none; width: 54px; height: 34px; background: var(--tint); border-radius: 999px; display: grid; place-items: center; padding: 2px 4px; }
+.chip .mini svg { width: 100%; height: auto; }
+.chip span { font-size: 0.9rem; }
+.chip .linkbtn { padding: 4px 10px; font-size: 0.9rem; }
+form.ride { display: grid; gap: 16px; }
+fieldset { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); margin: 0; padding: 14px 16px 16px; }
+legend { font: 700 1.05rem/1.2 "Bricolage Grotesque", system-ui, sans-serif; padding: 0 6px; margin-left: -6px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }
+.row label { display: block; margin-bottom: 6px; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider-head output { font-variant-numeric: tabular-nums; font-weight: 700; }
+.hintline { font-weight: 400; color: var(--muted); }
+.form-error { display: none; margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--red); background: var(--surface); color: var(--ink); }
+.form-error.show { display: block; }
+
+/* Bottom nav */
+.nav {
+  position: sticky; bottom: 0; z-index: 5; margin: 22px -20px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--bg) 30%); display: flex; gap: 12px; justify-content: flex-end;
+}
+.btn {
+  min-height: 52px; border-radius: 14px; padding: 12px 22px; cursor: pointer; font-weight: 700;
+  border: 1px solid var(--line); background: var(--surface);
+}
+.btn.primary {
+  border: 0; background: var(--yellow); color: var(--on-yellow);
+  font: 700 1.1rem/1 "Bricolage Grotesque", "Public Sans", system-ui, sans-serif; flex: 1; max-width: 360px;
+}
+@media (max-width: 480px) { .btn.primary { font-size: 1rem; } .btn { padding: 12px 16px; } }
+.btn.primary:hover { filter: brightness(0.96); }
+.btn.primary:active { transform: translateY(1px); }
+
+/* Result */
+.res-head { display: flex; align-items: center; gap: 12px; margin: 6px 0 16px; flex-wrap: wrap; color: var(--muted); }
+.res-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 820px) { .res-grid { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 16px; }
+
+.meter { background: var(--meter); border-radius: 22px; padding: 18px 20px 18px; border: 3px solid var(--yellow); color: var(--yellow); position: relative; overflow: hidden; }
+.meter .cap { display: flex; justify-content: space-between; color: var(--meter-dim); font-size: 0.85rem; gap: 8px; }
+.gauge { display: block; width: 100%; max-width: 360px; margin: 6px auto 0; height: auto; }
+.gauge .num { font: 800 54px/1 "Bricolage Grotesque", "Public Sans", system-ui, sans-serif; fill: var(--yellow); }
+.gauge .of { font: 700 15px/1 "Public Sans", system-ui, sans-serif; fill: var(--meter-dim); }
+.gauge .tk { font: 600 11px/1 "Public Sans", system-ui, sans-serif; fill: var(--meter-dim); }
+
+.verdict { border-radius: 16px; padding: 14px 18px; border: 1px solid var(--line); background: var(--surface); display: flex; gap: 14px; align-items: center; }
+.verdict .badge { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
+.verdict .badge svg { width: 24px; height: 24px; }
+.verdict strong { display: block; font: 700 1.3rem/1.15 "Bricolage Grotesque", system-ui, sans-serif; }
+.verdict p { margin: 2px 0 0; color: var(--muted); }
+.verdict.accept .badge { background: var(--green); color: var(--surface); }
+.verdict.accept strong { color: var(--green); }
+.verdict.marginal .badge { background: var(--amber); color: var(--surface); }
+.verdict.marginal strong { color: var(--amber); }
+.verdict.risk .badge { background: var(--red); color: var(--surface); }
+.verdict.risk strong { color: var(--red); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+.panel h2 { font: 700 1.1rem/1.2 "Bricolage Grotesque", system-ui, sans-serif; margin: 0 0 8px; }
+.why-lead { margin: 0 0 10px; }
+.why { list-style: none; margin: 0; padding: 0; }
+.why li { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.tag { font-size: 0.8rem; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 2px 10px; border: 1px solid currentColor; font-variant-numeric: tabular-nums; }
+.tag.bad { color: var(--red); }
+.tag.good { color: var(--green); }
+.small-note { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; }
+
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; }
+dt, dd { padding: 9px 0; border-top: 1px solid var(--line); margin: 0; }
+dt:first-of-type, dd:first-of-type { border-top: 0; }
+dt { color: var(--muted); }
+dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+dd.neg { color: var(--red); }
+
+.mapbox { background: var(--map-bg); border-radius: 12px; padding: 6px; margin-bottom: 10px; }
+.mapbox svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); margin: 0 0 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.places { display: grid; gap: 8px; margin: 0 0 6px; }
+.place { display: flex; gap: 10px; align-items: flex-start; }
+.place svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+.dz-sub { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
+
+.foot { color: var(--muted); font-size: 0.8rem; margin: 28px 0 8px; max-width: 70ch; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span>RQI</span></div>
+    <div><b>Ride Quality Index</b><small>Bengaluru</small></div>
+  </div>
+  <nav aria-label="Progress">
+    <ol class="stepper" id="stepper">
+      <li data-step="1"><button type="button"><span class="dot">1</span><span class="lbl">Vehicle</span></button></li>
+      <li data-step="2"><button type="button"><span class="dot">2</span><span class="lbl">Settings</span></button></li>
+      <li data-step="3"><button type="button"><span class="dot">3</span><span class="lbl">Ride</span></button></li>
+      <li data-step="4"><button type="button"><span class="dot">4</span><span class="lbl">Result</span></button></li>
+    </ol>
+  </nav>
+</header>
+
+<main>
+  <!-- STEP 1: VEHICLE -->
+  <section class="step" id="s1" aria-labelledby="h1">
+    <h1 id="h1" tabindex="-1">What are you driving today?</h1>
+    <p class="lead">Pick your vehicle. Each one has its own running costs and earning target, which change how a ride scores. AC cabs use more fuel and aim for a higher rate.</p>
+    <div class="vehicles" role="radiogroup" aria-label="Vehicle" id="vehicles"></div>
+    <div class="nav"><button type="button" class="btn primary" id="toS2">Next: vehicle settings</button></div>
+  </section>
+
+  <!-- STEP 2: SETTINGS -->
+  <section class="step" id="s2" aria-labelledby="h2" hidden>
+    <div class="hero">
+      <div class="art" id="s2art" aria-hidden="true"></div>
+      <div>
+        <h1 id="h2" tabindex="-1">Set up your auto</h1>
+        <p class="lead" id="s2lead"></p>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="scard">
+        <label for="FUEL_PER_KM" id="fuelLabel">Fuel cost</label>
+        <span class="hint" id="fuelHint">What each kilometre costs you to run.</span>
+        <div class="field unit"><input type="number" id="FUEL_PER_KM" step="0.1" min="0" inputmode="decimal"><span class="u">₹/km</span></div>
+      </div>
+      <div class="scard">
+        <label for="TARGET">Your profit target</label>
+        <span class="hint">Profit you aim to make per minute, after fuel and dead zone costs. A ride that hits it scores 50.</span>
+        <div class="field unit"><input type="number" id="TARGET" step="0.1" min="0" inputmode="decimal"><span class="u">₹/min</span></div>
+      </div>
+      <div class="scard">
+        <label for="C_MIN">Average earnings per minute</label>
+        <span class="hint">What drivers of this vehicle typically earn per minute across a shift. Used to price time lost in dead zones.</span>
+        <div class="field unit"><input type="number" id="C_MIN" step="0.1" min="0" inputmode="decimal"><span class="u">₹/min</span></div>
+      </div>
+    </div>
+    <details class="adv">
+      <summary>Advanced settings</summary>
+      <div class="cards">
+        <div class="scard">
+          <label for="CITY_SPEED_KMPH">Average city speed</label>
+          <span class="hint">Used to estimate the drive to a busier ward.</span>
+          <div class="field unit"><input type="number" id="CITY_SPEED_KMPH" step="1" min="1" inputmode="decimal"><span class="u">km/h</span></div>
+        </div>
+        <div class="scard">
+          <label for="DETOUR_FACTOR">Detour factor</label>
+          <span class="hint">Road distance compared with a straight line.</span>
+          <div class="field unit"><input type="number" id="DETOUR_FACTOR" step="0.05" min="1" inputmode="decimal"><span class="u">×</span></div>
+        </div>
+        <div class="scard">
+          <label for="MAX_SEARCH_KM">Hotspot search radius</label>
+          <span class="hint">How far you’d drive to reach a busier ward.</span>
+          <div class="field unit"><input type="number" id="MAX_SEARCH_KM" step="1" min="0" inputmode="decimal"><span class="u">km</span></div>
+        </div>
+        <div class="scard">
+          <label for="AIRPORT_WAIT">Airport wait for your next ride</label>
+          <span class="hint">How long you usually queue at the airport before getting a ride back.</span>
+          <div class="field unit"><input type="number" id="AIRPORT_WAIT" step="5" min="0" inputmode="decimal"><span class="u">min</span></div>
+        </div>
+        <div class="scard">
+          <label for="NIGHT_WAIT_MULT">Night wait multiplier</label>
+          <span class="hint">From 10 p.m. to 5 a.m., ward wait times are multiplied by this. Use 1 to turn it off.</span>
+          <div class="field unit"><input type="number" id="NIGHT_WAIT_MULT" step="0.5" min="0" inputmode="decimal"><span class="u">×</span></div>
+        </div>
+        <div class="scard">
+          <label for="NIGHT_TARGET_MULT">Night profit target multiplier</label>
+          <span class="hint">From 10 p.m. to 5 a.m., your profit target is multiplied by this. Autos default to 1.5, matching the night meter rate.</span>
+          <div class="field unit"><input type="number" id="NIGHT_TARGET_MULT" step="0.1" min="0" inputmode="decimal"><span class="u">×</span></div>
+        </div>
+      </div>
+    </details>
+    <p class="note"><span id="defNote"></span> <button type="button" class="linkbtn" id="resetCfg">Reset to defaults</button></p>
+    <p class="form-error" id="cfgError" role="alert"></p>
+    <div class="nav">
+      <button type="button" class="btn" id="back1">Back</button>
+      <button type="button" class="btn primary" id="toS3">Next: ride details</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: RIDE -->
+  <section class="step" id="s3" aria-labelledby="h3" hidden>
+    <h1 id="h3" tabindex="-1">Tell us about the ride</h1>
+    <div class="chip"><span class="mini" id="chipArt" aria-hidden="true"></span><span id="chipText"></span><button type="button" class="linkbtn" id="chipEdit">Change</button></div>
+    <form class="ride" id="rideForm" novalidate>
+      <fieldset>
+        <legend>Where it ends</legend>
+        <label for="drop">Drop-off ward <span class="hintline">or coordinates, like 12.97, 77.59</span></label>
+        <div class="field" style="margin-top:6px">
+          <input type="text" id="drop" list="wardlist" value="Koramangala" autocomplete="off" spellcheck="false">
+          <datalist id="wardlist"></datalist>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Fare and trip</legend>
+        <div class="row">
+          <div><label for="fare">Fare</label><div class="field unit"><input type="number" id="fare" value="180" min="0" step="1" inputmode="decimal"><span class="u">₹</span></div></div>
+          <div><label for="tripDist">Trip distance</label><div class="field unit"><input type="number" id="tripDist" value="6" min="0" step="0.1" inputmode="decimal"><span class="u">km</span></div></div>
+          <div><label for="tripTime">Trip time</label><div class="field unit"><input type="number" id="tripTime" value="20" min="0" step="1" inputmode="decimal"><span class="u">min</span></div></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Getting to the rider</legend>
+        <div class="row">
+          <div><label for="pickupDist">Pickup distance</label><div class="field unit"><input type="number" id="pickupDist" value="2" min="0" step="0.1" inputmode="decimal"><span class="u">km</span></div></div>
+          <div><label for="pickupTime">Pickup time</label><div class="field unit"><input type="number" id="pickupTime" value="8" min="0" step="1" inputmode="decimal"><span class="u">min</span></div></div>
+        </div>
+        <label for="pickupWard" style="display:block;margin:14px 0 6px">Pickup ward <span class="hintline">optional, where the rider is</span></label>
+        <div class="field"><input type="text" id="pickupWard" list="wardlist" placeholder="Leave blank to assume a typical ward" autocomplete="off" spellcheck="false"></div>
+        <p class="hintline" style="margin:6px 0 0;font-size:.85rem">If the rider cancels, you need your next ride from here.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Conditions</legend>
+        <div class="row">
+          <div>
+            <div class="slider-head"><label for="rating">Rider rating</label><output id="ratingOut" for="rating"></output></div>
+            <input type="range" id="rating" min="3" max="5" step="0.1" value="4.5">
+          </div>
+          <div>
+            <div class="slider-head"><label for="hour">Time of day</label><output id="hourOut" for="hour"></output></div>
+            <input type="range" id="hour" min="0" max="23" step="1" value="18">
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div><label for="surge">Surge multiplier</label><div class="field unit"><input type="number" id="surge" value="1.0" min="0" step="0.1" inputmode="decimal"><span class="u">×</span></div></div>
+        </div>
+      </fieldset>
+      <p class="form-error" id="rideError" role="alert"></p>
+      <div class="nav">
+        <button type="button" class="btn" id="back2">Back</button>
+        <button type="submit" class="btn primary">Check this ride</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- STEP 4: RESULT -->
+  <section class="step" id="s4" aria-labelledby="h4" hidden>
+    <h1 id="h4" tabindex="-1">How good is this ride?</h1>
+    <div class="res-head"><span class="chip" style="margin:0"><span class="mini" id="resArt" aria-hidden="true"></span><span id="resText"></span></span></div>
+    <div class="res-grid">
+      <div class="col">
+        <div class="meter">
+          <div class="cap"><span>Ride Quality Index</span><span>50 = your target</span></div>
+          <svg class="gauge" viewBox="0 0 300 232" role="img" id="gauge" aria-label="RQI score"></svg>
+        </div>
+        <div class="verdict" id="verdict">
+          <div class="badge" id="vBadge" aria-hidden="true"></div>
+          <div><strong id="vTitle"></strong><p id="vText"></p></div>
+        </div>
+        <div class="panel">
+          <h2>Why this score</h2>
+          <p class="why-lead" id="whyLead"></p>
+          <ul class="why" id="whyList"></ul>
+          <p class="small-note">Points show how much higher the score would be without that factor.</p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <h2>After the drop-off</h2>
+          <div class="mapbox"><svg id="map" role="img" aria-label="Map of Bengaluru wards by waiting time"></svg></div>
+          <p class="legend"><span><i style="background:#2E9E5B"></i>Next ride in ≤4 min</span><span><i style="background:#A8C23A"></i>5–10 min</span><span><i style="background:#F0A030"></i>11–18 min</span><span><i style="background:#E0533D"></i>Over 18 min</span></p>
+          <div class="places" id="places"></div>
+          <p class="dz-sub" id="dzSub"></p>
+        </div>
+        <div class="panel">
+          <h2>How the score was built</h2>
+          <dl>
+            <dt>Cancellation risk</dt><dd id="oCancel"></dd>
+            <dt>Fuel for pickup and trip</dt><dd id="oFuel"></dd>
+            <dt>Dead zone penalty</dt><dd id="oDz"></dd>
+            <dt>Margin if the ride happens</dt><dd id="oMargin"></dd>
+            <dt>Lost if the rider cancels</dt><dd id="oSunk"></dd>
+            <dt>Expected profit</dt><dd id="oProfit"></dd>
+            <dt>Expected time</dt><dd id="oTime"></dd>
+            <dt>Expected rate</dt><dd id="oRate"></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <button type="button" class="btn" id="changeVehicle">Change vehicle</button>
+      <button type="button" class="btn primary" id="another">Check another ride</button>
+    </div>
+  </section>
+
+  <p class="foot">Data: 243 BBMP wards, with demand and supply from Namma Yatri search data. RQI = 50 × expected rate ÷ target rate, capped at 0–100. Road distances are estimated as straight-line distance × detour factor.</p>
+</main>
+
+<script>
+// Port of the Final_RQI notebook logic. Same formulas, same constants.
+const RQI = (() => {
+  // Python-style round(): exact ties go to the even digit, like the notebook.
+  function pyRound(x, n) {
+    const s = Math.abs(x).toFixed(Math.min(n + 30, 100));
+    const [ip, fp] = s.split(".");
+    if (/^50*$/.test(fp.slice(n))) {
+      const lastDigit = Number(n > 0 ? fp[n - 1] : ip[ip.length - 1]);
+      const truncated = Number(ip + "." + fp.slice(0, n));
+      const v = lastDigit % 2 === 0 ? truncated : truncated + 10 ** -n;
+      return Math.sign(x) * Number(v.toFixed(n));
+    }
+    return Number(x.toFixed(n));
+  }
+  const r1 = x => pyRound(x, 1);
+  const r2 = x => pyRound(x, 2);
+
+  const defaults = { C_MIN: 9.0, FUEL_PER_KM: 3.0, CITY_SPEED_KMPH: 18.0, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10.0 };
+
+  // ---- Cancellation model (smoothed decision tree) ----
+  function todRisk(h) {
+    if (h >= 8 && h < 10) return 0.15;      // Morning peak
+    if (h >= 17 && h < 20) return 0.10;     // Evening peak
+    if (h >= 22 || h < 5) return 0.75;      // Late night
+    if (h >= 20 && h < 22) return 0.40;     // Evening off-peak
+    return 0.50;                             // Daytime off-peak
+  }
+  function todLabel(h) {
+    if (h >= 8 && h < 10) return "Morning peak";
+    if (h >= 17 && h < 20) return "Evening peak";
+    if (h >= 22 || h < 5) return "Late night";
+    if (h >= 20 && h < 22) return "Evening off-peak";
+    return "Daytime off-peak";
+  }
+  function cancelModel(ctat, rating, hour, surge) {
+    const tod = todRisk(hour);
+    const surgeBoost = (surge - 1.0) * 0.15;
+    const slope = 0.7 + tod * 0.9;
+    let base;
+    if (ctat <= 4.0) base = 0.04 + (ctat / 4.0) * 0.06 * slope;
+    else if (ctat <= 11.0) base = 0.10 + ((ctat - 4.0) / 7.0) * 0.40 * slope;
+    else base = 0.50 + Math.min(0.45, (ctat - 11.0) * 0.05 * slope);
+    const ratingMod = (4.5 - rating) * 0.12;
+    const p = base + ratingMod + surgeBoost;
+    return r2(Math.min(Math.max(p * 100, 0), 100));
+  }
+
+  // ---- Dead zone ----
+  function waitFromIndex(r) {
+    let w;
+    if (r >= 1.0) w = 2.0;
+    else if (r >= 0.5) w = 7.0 + (r - 0.5) * 8.0;
+    else if (r >= 0.25) w = 15.0 + (r - 0.25) * 32.0;
+    else w = 15.0 + ((0.25 - r) / 0.25) * 20.0;
+    return r1(w);
+  }
+  function median(a) {
+    const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  // Night hours match the cancellation model's late-night window.
+  const isNight = h => h >= 22 || h < 5;
+  // hour is optional: at night, every ward's wait is multiplied by cfg.NIGHT_WAIT_MULT,
+  // because the ward data is an all-day average and demand drops sharply late at night.
+  function loadWards(rows, cfg, hour) {
+    const unmet = rows.map(r => r[3] - r[4]);
+    const med = median(unmet);
+    const mult = hour !== undefined && isNight(hour) && Number.isFinite(cfg.NIGHT_WAIT_MULT) ? cfg.NIGHT_WAIT_MULT : 1;
+    return rows.map((r, i) => {
+      const ds = unmet[i] / med;
+      const wait = mult === 1 ? waitFromIndex(ds) : r1(waitFromIndex(ds) * mult);
+      return { ward: r[0], lat: r[1], lng: r[2], ds_index: ds, wait_mins: wait, stay_cost: r2(wait * cfg.C_MIN) };
+    });
+  }
+  function straightKm(lat, lng, lat2, lng2) {
+    const rad = Math.PI / 180;
+    const a1 = lat * rad, b1 = lng * rad, a2 = lat2 * rad, b2 = lng2 * rad;
+    const a = Math.sin((a2 - a1) / 2) ** 2 + Math.cos(a1) * Math.cos(a2) * Math.sin((b2 - b1) / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.sqrt(a));
+  }
+  // Places outside the ward data. The airport is about 13 km beyond the nearest ward, but it has its own
+  // steady demand: drivers queue there for a return ride. waitKey names the setting that holds that wait.
+  const PLACES = [{ name: "Kempegowda International Airport (KIA)", keys: ["airport", "kia", "kempegowda airport", "kempegowda international airport"], lat: 13.1989, lng: 77.7068, waitKey: "AIRPORT_WAIT" }];
+  const OUTSIDE_KM = 3; // further than this from every ward centre = outside the data
+
+  function nearestWard(lat, lng, wards) {
+    let idx = 0, km = Infinity;
+    wards.forEach((w, i) => { const d = straightKm(lat, lng, w.lat, w.lng); if (d < km) { km = d; idx = i; } });
+    return { idx, km };
+  }
+  function findPlace(query, wards, what) {
+    const q = String(query).trim();
+    const parts = q.replace(/\s/g, "").split(",");
+    const at = (lat, lng, name, place) => {
+      const n = nearestWard(lat, lng, wards), outside = n.km > OUTSIDE_KM;
+      return { lat, lng, idx: n.idx, outside, place: place || null, name: name || (outside ? `${lat}, ${lng}` : wards[n.idx].ward) };
+    };
+    if (parts.length === 2 && parts.every(p => p !== "" && !isNaN(Number(p)))) return at(Number(parts[0]), Number(parts[1]));
+    if (!q) throw new Error(`Enter a ${what} ward.`);
+    const ql = q.toLowerCase();
+    let idx = wards.findIndex(w => w.ward.toLowerCase() === ql);
+    if (idx >= 0) return { lat: wards[idx].lat, lng: wards[idx].lng, idx, outside: false, name: wards[idx].ward };
+    let pl = PLACES.find(p => p.name.toLowerCase() === ql || p.keys.includes(ql));
+    if (pl) return at(pl.lat, pl.lng, pl.name, pl);
+    idx = wards.findIndex(w => w.ward.toLowerCase().includes(ql));
+    if (idx >= 0) return { lat: wards[idx].lat, lng: wards[idx].lng, idx, outside: false, name: wards[idx].ward };
+    pl = PLACES.find(p => p.name.toLowerCase().includes(ql));
+    if (pl) return at(pl.lat, pl.lng, pl.name, pl);
+    throw new Error(`No ward called “${q}” for the ${what}. Check the spelling or pick one from the list.`);
+  }
+
+  // Cost of getting your next ride after ending up somewhere: wait there, or drive to a busier ward.
+  // A named place like the airport uses its own queue wait. Other places outside the ward data
+  // have no demand to wait for, so you must drive back.
+  function nextRideCost(query, wards, cfg, what) {
+    const loc = findPlace(query, wards, what);
+    const opts = wards.map((w, i) => {
+      const km = straightKm(loc.lat, loc.lng, w.lat, w.lng) * cfg.DETOUR_FACTOR;
+      const drive_mins = r1(km / cfg.CITY_SPEED_KMPH * 60);
+      const fuel = r2(km * cfg.FUEL_PER_KM);
+      const driveCost = r2(drive_mins * cfg.C_MIN);
+      const waitThere = w.wait_mins * cfg.C_MIN;
+      return { i, ward: w.ward, wait_mins: w.wait_mins, road_km: r2(km), drive_mins, move_cost: r2(fuel + driveCost + waitThere) };
+    });
+    const placeWait = loc.place && loc.place.waitKey && Number.isFinite(Number(cfg[loc.place.waitKey])) ? Number(cfg[loc.place.waitKey]) : null;
+    const stay = placeWait !== null ? { wait_mins: placeWait, stay_cost: r2(placeWait * cfg.C_MIN) }
+               : loc.outside ? null : wards[loc.idx];
+    const cand = opts
+      .filter(o => !stay || ((loc.outside || (o.i !== loc.idx && o.road_km <= cfg.MAX_SEARCH_KM)) && o.wait_mins < stay.wait_mins))
+      .sort((a, b) => a.move_cost - b.move_cost);
+    const best = cand.length ? cand[0] : null;
+    const move = !stay || (!!best && best.move_cost < stay.stay_cost);
+    const penalty = r2(move ? best.move_cost : stay.stay_cost);
+    return { penalty, best, move, name: loc.name, lat: loc.lat, lng: loc.lng, outside: loc.outside, queue: placeWait !== null,
+             stay_wait: stay ? stay.wait_mins : null, stay_cost: stay ? stay.stay_cost : null };
+  }
+  const deadZonePenalty = (query, wards, cfg) => nextRideCost(query, wards, cfg, "drop-off");
+
+  // If the rider cancels: you lose the pickup fuel, then need your next ride from the pickup spot.
+  // The pickup minutes themselves already count in expected time, so they are not charged as money.
+  function cancelCostOf(inp, wards, cfg) {
+    const fuelLost = inp.pickupDist * cfg.FUEL_PER_KM;
+    let place = null, wait;
+    if (String(inp.pickup || "").trim()) { place = nextRideCost(inp.pickup, wards, cfg, "pickup"); wait = place.penalty; }
+    else wait = r2(median(wards.map(w => w.stay_cost))); // no pickup given: assume a typical ward
+    return { fuelLost, wait, place, total: fuelLost + wait };
+  }
+
+  // ---- Master RQI ----
+  function evaluate(inp, wards, cfg) {
+    const dz = deadZonePenalty(inp.drop, wards, cfg);
+    const cancelPct = cancelModel(inp.pickupTime, inp.rating, inp.hour, inp.surge);
+    const P = cancelPct / 100;
+    const cc = cancelCostOf(inp, wards, cfg);
+    const sunk = cc.total;
+    const atRisk = cc.fuelLost + inp.pickupTime * cfg.C_MIN; // only used for the reject-for-risk rule
+    const fuel = (inp.pickupDist + inp.tripDist) * cfg.FUEL_PER_KM;
+    const margin = inp.fare - fuel - dz.penalty;
+    const expProfit = (1 - P) * margin - P * sunk;
+    const expTime = inp.pickupTime + (1 - P) * inp.tripTime;
+    const expRate = expTime > 0 ? expProfit / expTime : 0;
+    const raw = inp.target > 0 ? 50 * (expRate / inp.target) : 0;
+    const score = r2(Math.min(Math.max(raw, 0), 100));
+    let decision;
+    if (P > 0.5 && atRisk > 15) decision = "risk";
+    else if (score >= 50) decision = "accept";
+    else decision = "marginal";
+    return {
+      raw_rqi: raw, rqi_score: score, decision, cancel_prob: cancelPct, sunk_cost: r2(sunk), fuel_lost: r2(cc.fuelLost), cancel_wait: cc.wait, pickup_place: cc.place, at_risk: r2(atRisk),
+      fuel_cost: r2(fuel), margin: r2(margin), expected_profit: r2(expProfit),
+      expected_time: r2(expTime), expected_rate: r2(expRate), dz,
+    };
+  }
+
+  // Same math as evaluate(), uncapped, with chosen P and penalty. Used for “what if” feedback.
+  function rawScore(inp, P, dzPenalty, cfg, cancelCost) {
+    const sunk = cancelCost !== undefined ? cancelCost : inp.pickupDist * cfg.FUEL_PER_KM;
+    const fuel = (inp.pickupDist + inp.tripDist) * cfg.FUEL_PER_KM;
+    const margin = inp.fare - fuel - dzPenalty;
+    const expProfit = (1 - P) * margin - P * sunk;
+    const expTime = inp.pickupTime + (1 - P) * inp.tripTime;
+    const expRate = expTime > 0 ? expProfit / expTime : 0;
+    return inp.target > 0 ? 50 * (expRate / inp.target) : 0;
+  }
+  // Fare at which the expected rate exactly equals the target (RQI = 50).
+  function fareForTarget(inp, P, dzPenalty, cfg, cancelCost) {
+    if (P >= 1 || inp.target <= 0) return null;
+    const sunk = cancelCost !== undefined ? cancelCost : inp.pickupDist * cfg.FUEL_PER_KM;
+    const fuel = (inp.pickupDist + inp.tripDist) * cfg.FUEL_PER_KM;
+    const expTime = inp.pickupTime + (1 - P) * inp.tripTime;
+    return (inp.target * expTime + P * sunk) / (1 - P) + fuel + dzPenalty;
+  }
+
+  return { defaults, loadWards, evaluate, todLabel, todRisk, rawScore, fareForTarget, PLACES, isNight };
+})();
+
+const WARD_ROWS = [["Kempegowda Ward",13.1101,77.60147,656514,406432],["Chowdeswari Ward",13.12253,77.57502,242838,180242],["Someshwara Ward",13.10154,77.57728,354828,289603],["Atturu Layout",13.09781,77.55503,276380,218141],["Yelahanka Satellite Town",13.09058,77.58861,423944,351129],["Kogilu",13.10402,77.6397,857378,641872],["Thanisandra",13.06132,77.63364,511787,370256],["Jakkuru",13.06623,77.61648,2088307,1243620],["Amrutahalli",13.06069,77.60347,895941,582625],["Kempapura",13.05142,77.59341,1460054,938189],["Byatarayanapura",13.07822,77.5734,1073107,744770],["Kodigehalli",13.05619,77.57522,581446,401808],["Dodda Bommasandra",13.05507,77.55911,388777,266999],["Vidyaranyapura",13.0747,77.55853,449799,360801],["Kuvempunagar",13.07207,77.54167,392807,286804],["Kammagondanahalli",13.07396,77.52488,228634,167913],["Shettihalli",13.06192,77.5178,444616,330494],["Bagalakunte",13.05556,77.49648,204907,147762],["Defence Colony",13.05244,77.50746,268634,196296],["Mallasandra",13.05385,77.51512,92009,65233],["T Dasarahalli",13.04517,77.51359,299194,229630],["Chokkasandra",13.03631,77.50239,425239,285520],["Nelagadderanahalli",13.02176,77.50488,182788,119488],["Rajagopal Nagar",13.02452,77.5185,117389,84966],["Rajeshwari Nagar",13.01085,77.513,64877,50533],["Hegganahalli",13.00333,77.51069,67691,53884],["Sunkadakatte",12.9975,77.50311,73999,61085],["Dodda Bidarakallu",13.02765,77.48759,164912,120187],["Vidyamanyanagar",13.0002,77.48317,150748,125413],["Herohalli",12.98848,77.49121,100468,89432],["Doddagollarahatti",12.96649,77.48489,210971,182327],["Ullal",12.94264,77.48883,225903,194412],["Kengeri",12.92339,77.4857,241712,202290],["Bande Mutt",12.91285,77.49286,347517,252057],["Hemmigepura",12.88139,77.50667,857160,624772],["Chatrapati Shivaji",13.02418,77.53827,701921,482712],["Chanakya",13.0258,77.55581,240782,180425],["J P Park",13.03614,77.54934,302988,210512],["Kanneshwara Rama",13.04458,77.55281,409333,292278],["Veeramadakari",13.04034,77.53135,625652,422337],["Peenya",13.02779,77.52787,224849,159619],["Lakshmi Devi Nagar",13.01533,77.52659,45730,37165],["Ranadheera Kanteerava",13.0062,77.52527,110071,87986],["Veera Sindhura Lakshamana",12.99911,77.52372,74067,59299],["Vijayanagara Krishnadevaraya",12.98415,77.51504,175709,148669],["Sir M. Vishweshwaraiah",12.97833,77.50186,255369,222547],["Nalvadi Krishnaraja Wadior Park",12.95722,77.49392,259829,228316],["Jnana Bharathi",12.94787,77.50572,823875,664921],["Rajarajeshwari Nagar",12.91113,77.52146,729049,596507],["Marappana Palya",13.01894,77.54646,298542,236648],["Nagapura",13.00573,77.5484,581810,479923],["Mahalakshimpuram",13.00758,77.53915,163505,137951],["Nandini Layout",13.01569,77.53511,104672,87473],["Jai Maruthinagara",13.00786,77.53253,79130,64640],["Puneet Rajkumar",13.00209,77.53486,102604,85426],["Shankar Matt",12.99761,77.53277,127812,109308],["Shakthi Ganapathi Nagar",12.99397,77.53118,104796,91211],["Vrisabhavathi Nagar",12.98851,77.52552,60021,49645],["Mattikere",13.03135,77.56133,347158,266456],["Aramane Nagara",13.01648,77.57286,1590437,1040535],["Malleswaram",13.01749,77.5578,472303,348266],["Subramanya Nagar",13.00797,77.55727,648346,498510],["Gayithri Nagar",12.99765,77.56232,203737,163671],["Kadu Malleshwara",13.00243,77.5662,701419,538224],["Rajamahal Guttahalli",13.00179,77.57835,343371,239798],["Radhakrishna Temple Ward",13.03698,77.56883,677807,506176],["Sanjaya Nagar",13.03554,77.5803,698856,478409],["Vishwanath Nagenahalli",13.03603,77.6063,519117,302422],["Manorayanapalya",13.03304,77.60248,465150,276567],["Hebbala",13.03337,77.59378,710372,451077],["Chamundi Nagara",13.02393,77.59491,402782,258108],["Ganga Nagar",13.02309,77.58869,631459,432595],["Jayachamarajendra Nagar",13.01558,77.58772,575252,371267],["Kaval Bairasandra",13.02333,77.60419,677625,405130],["Kushal Nagar",13.02425,77.61057,408763,247304],["Muneshwara Nagar",13.01483,77.61365,136045,80190],["Devara Jeevanahalli",13.01421,77.6064,43686,22707],["S K Garden",13.00759,77.60807,121487,64047],["Sagayarapuram",13.00528,77.61636,389951,231684],["Pulikeshinagar",12.99684,77.61229,1473312,870244],["Horamavu",13.05496,77.66039,1778965,999755],["Babusab Palya",13.02317,77.65345,1415214,747593],["Kalkere",13.0347,77.67188,1874102,874288],["Ramamurthy Nagara",13.01166,77.67631,831552,449505],["Vijinapura",13.00472,77.6706,443740,241942],["K R Puram",13.01152,77.69249,831177,424394],["Medahalli",13.02408,77.70381,740682,373379],["Basavanapura",13.01405,77.71897,773996,361106],["Devasandra",12.99977,77.69075,1023191,577454],["Mahadevapura",12.98714,77.68531,1721831,817423],["A Narayanapura",12.99305,77.67002,1372600,712141],["Vijnana Nagar",12.96911,77.67407,960669,421242],["HAL Airport",12.95835,77.67639,687360,304719],["Hennur",13.03664,77.63333,1393827,867634],["Nagavara",13.03188,77.61752,267959,157932],["Kadugondanahalli",13.02492,77.6194,386523,239495],["Venkateshpura",13.01473,77.61967,231085,132031],["Kacharkanahalli",13.01951,77.62678,754942,478860],["HRBR Layout",13.01988,77.63756,1816543,1249405],["Banasavadi",13.01453,77.65239,1428486,861310],["Kammanahalli",13.00918,77.63784,412705,253068],["Lingarajapura",13.00571,77.62395,931842,592475],["Maruthi Seva Nagar",12.9995,77.63264,851693,522549],["Kadugodi",12.99375,77.76843,417380,193909],["Belathur",12.99417,77.74749,1745018,924663],["Hudi",12.99346,77.71885,2265746,1052046],["Garudachar Playa",12.99009,77.70333,757709,391225],["Dodda Nekkundi",12.9717,77.69696,1850163,839254],["AECS Layout",12.96464,77.71006,2170545,854828],["Whitefield",12.96516,77.73357,2912674,1246483],["Hagadur",12.97069,77.76438,940935,434572],["Varthuru",12.93444,77.74251,1575299,468660],["Munnekollala",12.93265,77.71002,3130532,1096891],["Marathahalli",12.9405,77.69968,3575491,1362784],["Bellanduru",12.9379,77.67698,4063024,1594060],["Doddakanahalli",12.91127,77.67907,5327466,2172867],["C V Raman Nagar",12.99568,77.66212,1546951,794479],["Lal Bahadur Nagar",13.00025,77.65013,936788,554125],["New Bayappanahalli",12.99072,77.63336,836877,441347],["Hoysala Nagar",12.97985,77.63608,2314862,1306822],["Old Thippasandra",12.97501,77.64728,2076771,1204925],["New Thippasandra",12.97634,77.66242,1614296,862152],["Jalakanteshwara Nagara",12.97954,77.67532,1137539,519747],["Jeevanbhima Nagar",12.95704,77.64867,2066690,993455],["Konena Agrahara",12.95769,77.65858,1204922,588675],["Ramaswamy Palya",13.00184,77.60093,610302,355125],["Jayamahal",12.99752,77.59722,738309,422367],["Vasanth Nagar",12.98769,77.58991,3178312,1625006],["Sampangiram Nagar",12.97492,77.58964,3054167,1391688],["Bharathi Nagar",12.98918,77.61103,494212,259753],["Ulsoor",12.9805,77.61849,1968590,900652],["Dattatreya Temple",12.99763,77.57488,403567,303392],["Gandhinagar",12.98291,77.57443,1608129,1111887],["Subhash Nagar",12.98286,77.57007,922363,651764],["Okalipuram",12.98207,77.56433,400271,287968],["Binnipete",12.97232,77.55967,180103,124550],["Cottonpete",12.97108,77.56384,207167,130547],["Chickpete",12.9705,77.57655,624976,387365],["Dayananda Nagar",12.99111,77.56451,104886,79684],["Prakash Nagar",12.99056,77.55982,136905,110946],["Rajaji Nagar",12.99404,77.5507,197973,167858],["Sriramamandir",12.98392,77.55465,268315,221457],["Shivanagara",12.98893,77.54998,160523,136163],["Basaveshwara Nagar",12.99221,77.5423,141083,124203],["Kamakshipalya",12.98664,77.53341,141020,124368],["Dr. Raj Kumar Ward",12.97934,77.54888,239386,195428],["Agrahara Dasarahalli",12.98167,77.54002,102680,89839],["Govindaraja Nagar",12.97749,77.5317,131963,117300],["Kaveripura",12.98162,77.52543,71259,58214],["Marenahalli",12.97202,77.53306,208153,180114],["Maruthi Mandir ward",12.9668,77.52973,140160,121293],["Mudalapalya",12.9727,77.52337,74510,63712],["Nagarabhavi",12.95976,77.51746,196217,164639],["Chandra Layout",12.94962,77.51703,135959,108476],["Nayandahalli",12.94436,77.52448,106345,80805],["Kempapura Agrahara",12.97236,77.55555,45380,33406],["Vijayanagar",12.97189,77.55035,142297,113526],["Hosahalli",12.9692,77.54444,140996,115116],["Hampi Nagar",12.96224,77.53988,248331,206293],["Bapuji Nagar",12.95925,77.54365,61954,45629],["Attiguppe",12.95788,77.53082,295520,254262],["Gali Anjenaya Temple ward",12.95148,77.53731,267460,216181],["Veerabhadranagar",12.94154,77.53509,231874,176351],["Avalahalli",12.94995,77.54688,168942,134185],["Chamrajapet",12.96075,77.5718,593435,399882],["Chalavadipalya",12.96429,77.56705,76669,49723],["Jagajivanaram Nagar",12.9648,77.55668,83144,57590],["Padarayanapura",12.96245,77.55277,66158,44051],["Devaraj Urs Nagar",12.96087,77.54841,56588,38448],["Azad Nagar",12.95455,77.5532,118920,85547],["Sudham Nagara",12.95713,77.58343,666178,334267],["Dharmaraya Swamy Temple Ward",12.96482,77.58239,1118580,568576],["Sunkenahalli",12.94822,77.56788,748652,535264],["Vishveshwara Puram",12.95045,77.58189,1123105,716788],["Ashoka Pillar",12.94195,77.58285,748588,446247],["Someshwara Nagar",12.93793,77.59578,651511,325425],["Hombegowda Nagara",12.94949,77.59813,870625,468157],["Domlur",12.96244,77.63489,2273687,1198406],["Jogupalya",12.97306,77.63022,1193722,664849],["Agaram",12.94482,77.63866,444127,207480],["Shantala Nagar",12.96938,77.60716,7860258,3171701],["Shanthi Nagar",12.95624,77.59689,933187,431616],["Neelasandra",12.95769,77.60647,765679,359213],["Vannarapete",12.95732,77.61659,368756,223883],["Ejipura",12.94284,77.62835,1731865,915285],["Koramangala",12.93558,77.62578,3441498,1814445],["Adugodi",12.93432,77.61801,3377119,1749716],["Lakkasandra",12.94357,77.61356,782197,356470],["Suddagunte Palya",12.93118,77.60528,3620980,1712704],["Madivala",12.92725,77.61273,1931415,970118],["Jakkasandra",12.92075,77.6295,785547,404376],["BTM Layout",12.91465,77.61319,1523628,710554],["N S Palya",12.91082,77.605,1190829,625170],["Gurappanapalya",12.92107,77.60431,577703,320350],["Tilak Nagar",12.92793,77.59478,478151,260539],["Byrasandra",12.92863,77.58503,1815154,1121214],["Shakambari Nagar",12.91733,77.58149,1132715,765504],["J P Nagar",12.91082,77.58897,1476021,932871],["Sarakki",12.90909,77.58403,937580,650967],["Yediyur",12.93514,77.57936,636431,414247],["Umamaheshwara Ward",12.92376,77.57499,449105,321079],["Ganesh Mandir ward",12.92341,77.56256,551167,417571],["Banashankari Temple ward",12.91251,77.57069,247594,171053],["Kumaraswamy Layout",12.91209,77.56537,378521,279208],["Vikram Nagar",12.90264,77.55957,310390,222174],["Padmanabha Nagar",12.91545,77.55664,444094,316675],["Kamakya Nagar",12.92075,77.5494,291365,195008],["Deen Dayalu Ward",12.92413,77.54404,231782,161174],["Hosakerehalli",12.92972,77.53894,294127,223528],["Basavanagudi",12.93683,77.56902,527888,386988],["Hanumanth Nagar",12.94356,77.56205,285808,222373],["Srinivasa Nagar",12.94293,77.55754,187459,149431],["Srinagar",12.94364,77.55341,248562,199735],["Girinagar",12.93944,77.54497,400640,328710],["Katriguppe",12.93064,77.54872,359552,274602],["Vidyapeeta ward",12.92984,77.55705,270660,202305],["Uttarahalli",12.90981,77.55265,527734,340605],["Subramanyapura",12.89907,77.53472,1012994,672845],["Vasanthpura",12.89228,77.55316,547428,395492],["Yelachenahalli",12.90318,77.56841,273826,186290],["Konanakunte",12.8826,77.56155,800787,577745],["RBI layout",12.88974,77.57814,679881,403528],["Chunchaghatta",12.877,77.58335,593788,357597],["Anjanapura",12.86139,77.56314,468752,319308],["Gottigere",12.85504,77.58624,294600,218037],["Kalena Agrahara",12.85995,77.61316,1355897,667686],["Begur",12.87196,77.63359,739541,364847],["Naganathapura",12.87187,77.6656,488913,240949],["Ibluru",12.91121,77.65597,1400389,653507],["Agara",12.91244,77.64348,3285044,1768187],["Mangammanapalya",12.90062,77.63969,418144,220406],["HSR - Singasandra",12.89333,77.64103,1637259,831627],["Rupenaagrahara",12.89342,77.63575,1323862,650352],["Hongasandra",12.89862,77.62689,179019,90657],["Bommanahalli",12.90142,77.62054,409033,177006],["Devarachikkanahalli",12.89253,77.62236,613362,287248],["Bilekhalli",12.90184,77.61287,931951,460193],["Arakere",12.88579,77.60758,799818,444181],["Hulimavu",12.87584,77.60162,1150558,649682],["Vinayakanagar",12.89875,77.59466,1552305,950334],["Puttenahalli - Sarakki Lake",12.89877,77.58309,566995,362415],["Jaraganahalli",12.90028,77.57552,330815,222696],["Kudlu",12.88759,77.65858,676778,276291]];
+
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ---------- Vehicle illustrations (original flat art) ----------
+  const wheel = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#1E2420"/><circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="#3A433D"/><circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#C9CEC9"/>`;
+  const shadow = `<ellipse cx="100" cy="110" rx="80" ry="6" fill="var(--shadow)"/>`;
+  function autoSvg(body, canopy, accent, electric) {
+    return `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${shadow}
+      <g transform="translate(200,0) scale(-1,1)">
+        <path d="M50 34 Q54 18 74 18 H160 Q172 18 172 32 V40 H46 Z" fill="${canopy}"/>
+        <path d="M60 22 H160" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
+        <rect x="162" y="38" width="9" height="34" rx="2" fill="#26302A"/>
+        <path d="M49 39 L36 68 H46 L58 39 Z" fill="#BFE3F5"/>
+        <rect x="122" y="46" width="38" height="22" rx="5" fill="#26302A"/>
+        <rect x="70" y="50" width="20" height="16" rx="4" fill="#26302A" opacity=".55"/>
+        <path d="M26 96 L30 74 Q34 64 48 64 H110 L118 52 H176 V96 Z" fill="${body}"/>
+        <rect x="30" y="80" width="146" height="6" fill="${accent}"/>
+        <circle cx="33" cy="74" r="5" fill="#FFF3B0" stroke="rgba(0,0,0,.2)"/>
+        ${electric ? `<path d="M140 60 l-9 14 h7 l-4 12 l12 -16 h-7 l5 -10 z" fill="#F5C518" stroke="#1E2420" stroke-width="1"/>` : ""}
+        ${wheel(54, 96, 14)}${wheel(152, 96, 14)}
+      </g></svg>`;
+  }
+  function bikeSvg() {
+    return `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${shadow}
+      ${wheel(52, 90, 20)}${wheel(152, 90, 20)}
+      <path d="M52 90 L84 64 H122 L152 90" stroke="#3A433D" stroke-width="6" fill="none" stroke-linejoin="round"/>
+      <path d="M34 70 Q40 58 56 58 H70" stroke="#1E2420" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M58 82 H100" stroke="#A9B2AC" stroke-width="6" stroke-linecap="round"/>
+      <path d="M62 56 Q64 46 76 46 H100 L96 58 H64 Z" fill="#1E2420"/>
+      <path d="M96 60 Q100 42 120 40 H128 Q138 42 134 54 L126 66 H92 Z" fill="#F5C518"/>
+      <path d="M104 50 H126" stroke="rgba(0,0,0,.18)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M152 90 L134 36" stroke="#5A645E" stroke-width="6" stroke-linecap="round"/>
+      <path d="M126 34 H146" stroke="#1E2420" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="146" cy="50" r="6" fill="#FFF3B0" stroke="rgba(0,0,0,.25)"/>
+      <path d="M132 76 Q152 62 170 78" stroke="#1E2420" stroke-width="5" fill="none"/>
+    </svg>`;
+  }
+  const glass = "#BFE3F5";
+  function carSvg(kind, body) {
+    const plate = `<rect x="182" y="70" width="7" height="7" rx="2" fill="#FFF3B0"/>`;
+    if (kind === "hatch") return `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${shadow}
+      <path d="M26 92 V72 Q26 62 36 58 L50 40 Q55 33 66 33 H124 Q134 33 142 41 L160 60 Q182 62 186 76 V92 Z" fill="${body}"/>
+      <path d="M54 43 Q58 38 66 38 H96 V60 H40 Z" fill="${glass}"/>
+      <path d="M102 38 H122 Q130 38 136 44 L150 60 H102 Z" fill="${glass}"/>
+      <path d="M99 62 V90" stroke="rgba(0,0,0,.22)" stroke-width="2"/>
+      <rect x="26" y="80" width="160" height="4" fill="rgba(255,255,255,.18)"/>${plate}
+      <rect x="25" y="66" width="6" height="9" rx="2" fill="#E5533D"/>
+      ${wheel(58, 94, 15)}${wheel(150, 94, 15)}</svg>`;
+    if (kind === "suv") return `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${shadow}
+      <rect x="40" y="18" width="104" height="5" rx="2" fill="#26302A"/>
+      <path d="M14 94 V40 Q14 26 28 26 H138 Q150 26 158 36 L174 56 Q188 58 190 72 V94 Z" fill="${body}"/>
+      <path d="M22 34 H62 V58 H22 Z" fill="${glass}"/>
+      <path d="M68 34 H104 V58 H68 Z" fill="${glass}"/>
+      <path d="M110 34 H138 Q146 34 150 40 L162 58 H110 Z" fill="${glass}"/>
+      <path d="M107 60 V92 M65 60 V92" stroke="rgba(0,0,0,.22)" stroke-width="2"/>
+      <rect x="14" y="78" width="176" height="4" fill="rgba(255,255,255,.18)"/>
+      <rect x="183" y="66" width="7" height="8" rx="2" fill="#FFF3B0"/>
+      <rect x="13" y="62" width="6" height="12" rx="2" fill="#E5533D"/>
+      ${wheel(50, 96, 16)}${wheel(156, 96, 16)}</svg>`;
+    return `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${shadow}
+      <path d="M10 92 V74 Q10 64 22 63 L54 61 L74 42 Q80 36 90 36 H128 Q138 36 146 44 L164 61 Q186 63 190 76 V92 Z" fill="${body}"/>
+      <path d="M78 46 Q82 41 90 41 H106 V61 H60 Z" fill="${glass}"/>
+      <path d="M112 41 H126 Q134 41 140 47 L152 61 H112 Z" fill="${glass}"/>
+      <path d="M109 63 V90" stroke="rgba(0,0,0,.22)" stroke-width="2"/>
+      <rect x="10" y="80" width="180" height="4" fill="rgba(255,255,255,.18)"/>
+      <rect x="183" y="70" width="7" height="7" rx="2" fill="#FFF3B0"/>
+      <rect x="9" y="68" width="6" height="8" rx="2" fill="#E5533D"/>
+      ${wheel(52, 94, 15)}${wheel(152, 94, 15)}</svg>`;
+  }
+
+  // ---------- Vehicles and their default settings ----------
+  // Fuel = fuel price ÷ mileage (fuel only, no maintenance). TARGET is a profit target per minute.
+  // C_MIN is drivers' average earnings per minute for the vehicle: the value of time lost in dead zones.
+  const VEHICLES = {
+    auto:   { group: "Autos and bikes", name: "Auto", sub: "CNG auto-rickshaw", art: () => autoSvg("#237A47", "#F5C518", "#1E2420", false), fuel: "CNG cost",
+              cfg: { FUEL_PER_KM: 3.0, C_MIN: 3.0, TARGET: 4.0, NIGHT_TARGET_MULT: 1.5, CITY_SPEED_KMPH: 18, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Fuel (₹3/km) is from your notebook; average earnings (₹3/min) are from your Assumptions sheet." },
+    eauto:  { group: "Autos and bikes", name: "E-auto", sub: "Electric auto-rickshaw", art: () => autoSvg("#1F7A8C", "#E9F3F4", "#F5C518", true), fuel: "Charging cost",
+              cfg: { FUEL_PER_KM: 1.0, C_MIN: 3.0, TARGET: 4.0, NIGHT_TARGET_MULT: 1.5, CITY_SPEED_KMPH: 18, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Charging assumes about 0.07 kWh per km at roughly ₹14 per kWh. Check your own charging cost." },
+    bike:   { group: "Autos and bikes", name: "Bike taxi", sub: "Two-wheeler", art: bikeSvg, fuel: "Petrol cost",
+              cfg: { FUEL_PER_KM: 2.2, C_MIN: 2.0, TARGET: 3.0, CITY_SPEED_KMPH: 22, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Petrol assumes about 47 km per litre at roughly ₹103 per litre. Check current prices." },
+    mini:   { group: "Cabs", name: "Mini", badge: "Non-AC", sub: "Hatchback, 4 seats", art: () => carSvg("hatch", "#5F8797"), fuel: "Fuel cost",
+              cfg: { FUEL_PER_KM: 3.6, C_MIN: 4.0, TARGET: 6.0, CITY_SPEED_KMPH: 16, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Fuel assumes a CNG hatchback at about 25 km per kg, roughly ₹90 per kg. Check current prices." },
+    miniac: { group: "Cabs", name: "Mini AC", badge: "AC", sub: "Hatchback, 4 seats", art: () => carSvg("hatch", "#3D63B8"), fuel: "Fuel cost",
+              cfg: { FUEL_PER_KM: 4.3, C_MIN: 4.5, TARGET: 7.0, CITY_SPEED_KMPH: 16, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Same CNG hatchback, with about 20% extra fuel for the AC. Check current prices." },
+    sedan:  { group: "Cabs", name: "Sedan", badge: "AC", sub: "Sedan, 4 seats, more boot space", art: () => carSvg("sedan", "#5B4B8A"), fuel: "Fuel cost",
+              cfg: { FUEL_PER_KM: 4.8, C_MIN: 5.0, TARGET: 8.0, CITY_SPEED_KMPH: 16, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Fuel assumes a CNG or diesel sedan with the AC on, about ₹4.8 per km. Check current prices." },
+    xl:     { group: "Cabs", name: "XL", badge: "AC", sub: "SUV or MUV, 6 to 7 seats", art: () => carSvg("suv", "#36444F"), fuel: "Fuel cost",
+              cfg: { FUEL_PER_KM: 6.5, C_MIN: 6.0, TARGET: 10.0, CITY_SPEED_KMPH: 16, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Fuel assumes a mix of CNG MUVs and diesel SUVs with the AC on, about ₹6.5 per km. Check current prices." },
+    premium:{ group: "Cabs", name: "Premium", badge: "AC", sub: "Premium sedan, 4 seats", art: () => carSvg("sedan", "#1F2A24"), fuel: "Fuel cost",
+              cfg: { FUEL_PER_KM: 7.5, C_MIN: 7.0, TARGET: 12.0, CITY_SPEED_KMPH: 16, DETOUR_FACTOR: 1.35, MAX_SEARCH_KM: 10 },
+              note: "Fuel assumes a petrol or diesel premium sedan at about 13 km per litre with the AC on. Check current prices." },
+  };
+  const CFG_KEYS = ["FUEL_PER_KM", "TARGET", "C_MIN", "CITY_SPEED_KMPH", "DETOUR_FACTOR", "MAX_SEARCH_KM", "AIRPORT_WAIT", "NIGHT_WAIT_MULT", "NIGHT_TARGET_MULT"];
+
+  // ---------- Saved state (per-device convenience) ----------
+  const STORE = "rqi-app-state-v4";
+  let state = { vehicle: "auto", cfgs: {} };
+  try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && VEHICLES[s.vehicle]) state = { vehicle: s.vehicle, cfgs: s.cfgs || {} }; } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+  const cfgFor = v => ({ AIRPORT_WAIT: 45, NIGHT_WAIT_MULT: 2, NIGHT_TARGET_MULT: 1, ...VEHICLES[v].cfg, ...(state.cfgs[v] || {}) });
+
+  // ---------- Steps ----------
+  let maxStep = 1, current = 1;
+  function go(n) {
+    current = n; maxStep = Math.max(maxStep, n);
+    [1, 2, 3, 4].forEach(i => { $("s" + i).hidden = i !== n; });
+    document.querySelectorAll("#stepper li").forEach(li => {
+      const i = Number(li.dataset.step), b = li.querySelector("button");
+      li.classList.toggle("current", i === n);
+      li.classList.toggle("done", i < n);
+      b.disabled = i > maxStep || i === n;
+      if (i === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      li.querySelector(".dot").textContent = i < n ? "✓" : i;
+    });
+    window.scrollTo(0, 0);
+    $("h" + n).focus({ preventScroll: true });
+  }
+  document.querySelectorAll("#stepper li").forEach(li => li.querySelector("button").addEventListener("click", () => {
+    const i = Number(li.dataset.step);
+    if (i === 4 && !lastResult) return;
+    go(i);
+  }));
+
+  // ---------- Step 1 ----------
+  const vbox = $("vehicles");
+  const SNOW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>`;
+  const groups = {};
+  Object.entries(VEHICLES).forEach(([id, v]) => {
+    if (!groups[v.group]) {
+      const h = document.createElement("h2"); h.className = "vgroup"; h.textContent = v.group; vbox.appendChild(h);
+      groups[v.group] = document.createElement("div"); groups[v.group].className = "vgrid"; vbox.appendChild(groups[v.group]);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "vcard"; b.setAttribute("role", "radio"); b.dataset.id = id;
+    const badge = v.badge ? `<span class="acb ${v.badge === "AC" ? "on" : ""}">${v.badge === "AC" ? SNOW : ""}${v.badge}</span>` : "";
+    b.innerHTML = `<span class="tick" aria-hidden="true">✓</span><span class="art" aria-hidden="true">${v.art()}</span><span class="name">${v.name} ${badge}</span><span class="sub">${v.sub}</span>`;
+    b.addEventListener("click", () => selectVehicle(id));
+    b.addEventListener("dblclick", () => { selectVehicle(id); toS2(); });
+    groups[v.group].appendChild(b);
+  });
+  vbox.addEventListener("keydown", e => {
+    const ids = Object.keys(VEHICLES), i = ids.indexOf(state.vehicle);
+    let j = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % ids.length;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + ids.length) % ids.length;
+    if (j !== null) { e.preventDefault(); selectVehicle(ids[j]); vbox.querySelector(`[data-id="${ids[j]}"]`).focus(); }
+  });
+  function selectVehicle(id) {
+    state.vehicle = id; save();
+    vbox.querySelectorAll(".vcard").forEach(c => {
+      const on = c.dataset.id === id;
+      c.setAttribute("aria-checked", on ? "true" : "false");
+      c.tabIndex = on ? 0 : -1;
+    });
+  }
+  selectVehicle(state.vehicle);
+
+  // ---------- Step 2 ----------
+  function fillSettings() {
+    const v = VEHICLES[state.vehicle], c = cfgFor(state.vehicle);
+    $("s2art").innerHTML = v.art();
+    $("h2").textContent = `Set up your ${v.name.toLowerCase()}`;
+    $("s2lead").textContent = `Your costs and earning goal for the ${v.name.toLowerCase()}. They’re saved on this device.`;
+    $("fuelLabel").textContent = v.fuel;
+    $("defNote").textContent = v.note + (state.vehicle === "auto" ? "" : " Average earnings are a starting estimate; confirm them with drivers.");
+    CFG_KEYS.forEach(k => { $(k).value = c[k]; $(k).setAttribute("aria-invalid", "false"); });
+    $("cfgError").classList.remove("show");
+  }
+  function readSettings() {
+    const c = {};
+    for (const k of CFG_KEYS) {
+      const el = $(k), val = el.value.trim() === "" ? NaN : Number(el.value);
+      const min = k === "CITY_SPEED_KMPH" ? 0.1 : k === "TARGET" ? 0.01 : 0;
+      const bad = !Number.isFinite(val) || val < min;
+      el.setAttribute("aria-invalid", bad ? "true" : "false");
+      if (bad) return null;
+      c[k] = val;
+    }
+    return c;
+  }
+  function toS2() { fillSettings(); go(2); }
+  $("toS2").addEventListener("click", toS2);
+  $("back1").addEventListener("click", () => go(1));
+  $("resetCfg").addEventListener("click", () => { delete state.cfgs[state.vehicle]; save(); fillSettings(); });
+  function toS3() {
+    const c = readSettings();
+    if (!c) { $("cfgError").textContent = "Each setting needs a number. Speed and target rate must be above 0."; $("cfgError").classList.add("show"); return; }
+    $("cfgError").classList.remove("show");
+    state.cfgs[state.vehicle] = c; save();
+    fillChip("chipArt", "chipText");
+    go(3);
+  }
+  $("toS3").addEventListener("click", toS3);
+
+  // ---------- Step 3 ----------
+  const rupee = v => (v < 0 ? "−₹" : "₹") + Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rs = v => (v < 0 ? "−₹" : "₹") + Math.round(Math.abs(v)).toLocaleString("en-IN");
+  const hourText = h => `${String(h).padStart(2, "0")}:00, ${RQI.todLabel(h).toLowerCase()}`;
+  function fillChip(artId, textId, extra) {
+    const v = VEHICLES[state.vehicle], c = cfgFor(state.vehicle);
+    $(artId).innerHTML = v.art();
+    $(textId).textContent = `${v.name}${v.badge ? " (" + v.badge + ")" : ""}, ₹${c.FUEL_PER_KM}/km, target ₹${c.TARGET}/min${extra ? ", " + extra : ""}`;
+  }
+  $("chipEdit").addEventListener("click", () => { fillSettings(); go(2); });
+  $("back2").addEventListener("click", () => { fillSettings(); go(2); });
+
+  const list = $("wardlist");
+  [...RQI.PLACES.map(p => p.name), ...[...WARD_ROWS].map(r => r[0]).sort((a, b) => a.localeCompare(b))].forEach(n => { const o = document.createElement("option"); o.value = n; list.appendChild(o); });
+  $("hour").value = new Date().getHours();
+  const updateLabels = () => { $("ratingOut").textContent = Number($("rating").value).toFixed(1); $("hourOut").textContent = hourText(Number($("hour").value)); };
+  $("rideForm").addEventListener("input", updateLabels);
+  updateLabels();
+
+  let lastResult = null;
+  $("rideForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const err = msg => { $("rideError").textContent = msg; $("rideError").classList.add("show"); };
+    const inp = {};
+    for (const id of ["fare", "tripDist", "tripTime", "pickupDist", "pickupTime", "surge"]) {
+      const el = $(id), v = el.value.trim() === "" ? NaN : Number(el.value);
+      const bad = !Number.isFinite(v) || v < 0;
+      el.setAttribute("aria-invalid", bad ? "true" : "false");
+      if (bad) return err("Fill in every ride detail with a number of 0 or more.");
+      inp[id] = v;
+    }
+    const c = cfgFor(state.vehicle);
+    inp.drop = $("drop").value; inp.pickup = $("pickupWard").value; inp.rating = Number($("rating").value); inp.hour = Number($("hour").value); inp.target = c.TARGET * (RQI.isNight(inp.hour) ? c.NIGHT_TARGET_MULT : 1);
+    const cfg = { C_MIN: c.C_MIN, FUEL_PER_KM: c.FUEL_PER_KM, CITY_SPEED_KMPH: c.CITY_SPEED_KMPH, DETOUR_FACTOR: c.DETOUR_FACTOR, MAX_SEARCH_KM: c.MAX_SEARCH_KM, AIRPORT_WAIT: c.AIRPORT_WAIT, NIGHT_WAIT_MULT: c.NIGHT_WAIT_MULT };
+    let res, wards;
+    try {
+      wards = RQI.loadWards(WARD_ROWS, cfg, inp.hour);
+      res = RQI.evaluate(inp, wards, cfg);
+      $("drop").setAttribute("aria-invalid", "false"); $("pickupWard").setAttribute("aria-invalid", "false");
+    } catch (ex) {
+      $(/pickup/.test(ex.message) ? "pickupWard" : "drop").setAttribute("aria-invalid", "true");
+      return err(ex.message);
+    }
+    $("rideError").classList.remove("show");
+    lastResult = { inp, res, cfg, wards };
+    renderResult(lastResult);
+    go(4);
+  });
+
+  // ---------- Step 4 ----------
+  $("another").addEventListener("click", () => { fillChip("chipArt", "chipText"); go(3); });
+  $("changeVehicle").addEventListener("click", () => go(1));
+
+  const ICONS = {
+    accept: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+    marginal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`,
+    risk: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>`,
+  };
+  const VERDICTS = {
+    accept: ["Accept", "Profitable and reliable. It meets or beats your target rate."],
+    marginal: ["Reject or marginal", "This ride falls short of your target earning rate."],
+    risk: ["Reject", "High cancellation risk (over 50%), and a costly drive to the pickup."],
+  };
+
+  function drawGauge(score) {
+    const cx = 150, cy = 140, r = 110;
+    const pt = (v, rr) => { const a = Math.PI * (1 - v / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+    const arc = (a, b, rr) => { const [x1, y1] = pt(a, rr), [x2, y2] = pt(b, rr); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${rr} ${rr} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+    let ticks = "";
+    for (let v = 0; v <= 100; v += 10) {
+      const [x1, y1] = pt(v, r - 16), [x2, y2] = pt(v, r - (v % 50 === 0 ? 28 : 22));
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#6A8C78" stroke-width="${v % 50 === 0 ? 3 : 1.5}" stroke-linecap="round"/>`;
+    }
+    const [mx, my] = pt(50, r + 16);
+    const [nx, ny] = pt(score, r - 34);
+    $("gauge").innerHTML = `
+      <path d="${arc(0, 100, r)}" stroke="#21412F" stroke-width="16" fill="none" stroke-linecap="round"/>
+      ${score > 0.5 ? `<path d="${arc(0, score, r)}" stroke="#F5C518" stroke-width="16" fill="none" stroke-linecap="round"/>` : ""}
+      ${ticks}
+      <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#F5C518" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="7" fill="#F5C518"/>
+      <text class="tk" x="${cx - r}" y="${cy + 22}" text-anchor="middle">0</text>
+      <text class="tk" x="${mx}" y="${my + 4}" text-anchor="middle">50</text>
+      <text class="tk" x="${cx + r}" y="${cy + 22}" text-anchor="middle">100</text>
+      <text class="num" x="${cx}" y="${cy + 62}" text-anchor="middle">${score.toFixed(1)}</text>
+      <text class="of" x="${cx}" y="${cy + 84}" text-anchor="middle">out of 100</text>`;
+    $("gauge").setAttribute("aria-label", `RQI ${score.toFixed(1)} out of 100`);
+  }
+
+  const waitColor = w => w <= 4 ? "#2E9E5B" : w <= 10 ? "#A8C23A" : w <= 18 ? "#F0A030" : "#E0533D";
+  function drawMap(wards, dz) {
+    const k = Math.cos(12.97 * Math.PI / 180), W = 320, pad = 16;
+    const lats = [...wards.map(w => w.lat), dz.lat], lngs = [...wards.map(w => w.lng), dz.lng];
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    const s = (W - 2 * pad) / ((maxLng - minLng) * k), H = (maxLat - minLat) * s + 2 * pad + 14;
+    const X = lng => ((lng - minLng) * k * s + pad).toFixed(1), Y = lat => ((maxLat - lat) * s + pad + 14).toFixed(1);
+    let dots = wards.map(w => `<circle cx="${X(w.lng)}" cy="${Y(w.lat)}" r="4" fill="${waitColor(w.wait_mins)}" opacity=".85"/>`).join("");
+    const b = dz.best, bw = b ? wards[b.i] : null;
+    let route = "";
+    if (dz.move && bw) {
+      route = `<line x1="${X(dz.lng)}" y1="${Y(dz.lat)}" x2="${X(bw.lng)}" y2="${Y(bw.lat)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+        <circle cx="${X(bw.lng)}" cy="${Y(bw.lat)}" r="8" fill="#2E9E5B" stroke="var(--surface)" stroke-width="3"/>`;
+    }
+    const pin = `<g transform="translate(${X(dz.lng)},${Y(dz.lat)})"><path d="M0 0 C-3 -6 -10 -10 -10 -17 A10 10 0 1 1 10 -17 C10 -10 3 -6 0 0Z" fill="#F5C518" stroke="#16231C" stroke-width="2"/><circle cy="-17" r="4" fill="#16231C"/></g>`;
+    $("map").setAttribute("viewBox", `0 0 ${W} ${H.toFixed(0)}`);
+    $("map").innerHTML = dots + route + pin;
+    $("map").setAttribute("aria-label", `Map of Bengaluru wards coloured by waiting time. Drop-off at ${dz.name}${dz.move && b ? `, with a suggested move to ${b.ward}` : ""}.`);
+    const pinIcon = `<svg viewBox="0 0 24 24"><path d="M12 22 C10 18 4 15 4 9 A8 8 0 1 1 20 9 C20 15 14 18 12 22Z" fill="#F5C518" stroke="#16231C" stroke-width="2"/></svg>`;
+    const dotIcon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2E9E5B"/></svg>`;
+    const line = (icon, text) => { const d = document.createElement("div"); d.className = "place"; d.innerHTML = icon; const sp = document.createElement("span"); sp.textContent = text; d.appendChild(sp); return d; };
+    const box = $("places"); box.innerHTML = "";
+    if (dz.outside && dz.queue) {
+      box.appendChild(line(pinIcon, `You end at ${dz.name}. Expect about ${dz.stay_wait} min in the airport queue for your next ride (${rupee(dz.stay_cost)} of waiting).`));
+      if (dz.move && b) box.appendChild(line(dotIcon, `Better: drive back ${b.road_km} km (about ${b.drive_mins} min) to ${b.ward}, where the wait is ${b.wait_mins} min.`));
+      $("dzSub").textContent = dz.move && b
+        ? `Driving back costs ${rupee(b.move_cost)}, less than queueing, so that’s used as the dead zone penalty.`
+        : b ? `Driving back to ${b.ward} would cost ${rupee(b.move_cost)}, more than queueing, so the queue is the penalty. You can change the airport wait in vehicle settings.`
+            : `The airport queue is the penalty. You can change the airport wait in vehicle settings.`;
+    } else if (dz.outside) {
+      box.appendChild(line(pinIcon, `You end at ${dz.name}, outside the city’s ward data, so there’s no nearby demand to wait for.`));
+      if (b) box.appendChild(line(dotIcon, `You’d drive back ${b.road_km} km (about ${b.drive_mins} min) to ${b.ward}, where the wait is ${b.wait_mins} min.`));
+      $("dzSub").textContent = b ? `That return trip costs ${rupee(b.move_cost)} in fuel and time, which is the dead zone penalty.` : "";
+    } else {
+      box.appendChild(line(pinIcon, `You end in ${dz.name}, with about ${dz.stay_wait} min to your next ride (${rupee(dz.stay_cost)} of waiting).`));
+      if (dz.move) box.appendChild(line(dotIcon, `Better: drive ${b.road_km} km (about ${b.drive_mins} min) to ${b.ward}, where the wait is ${b.wait_mins} min.`));
+      $("dzSub").textContent = dz.move
+        ? `Moving costs ${rupee(b.move_cost)} in total, less than waiting, so that’s used as the dead zone penalty.`
+        : b ? `Moving to ${b.ward} would cost ${rupee(b.move_cost)}, more than waiting, so waiting is the penalty.`
+            : `No ward with a shorter wait lies within the search radius, so waiting is the penalty.`;
+    }
+  }
+
+  const joinList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  const clamp = v => Math.min(Math.max(v, 0), 100);
+  function renderWhy(inp, res, cfg, wards) {
+    const P = res.cancel_prob / 100, pen = res.dz.penalty;
+    const cc = res.sunk_cost;
+    const base = RQI.rawScore(inp, P, pen, cfg, cc);
+    const minStay = Math.min(...wards.map(w => w.stay_cost));
+    const ward = res.dz.name;
+    const causes = [];
+    if (inp.pickupTime > 4) causes.push(`the ${inp.pickupTime} min pickup`);
+    if (inp.rating < 4.5) causes.push(`the ${inp.rating.toFixed(1)} rider rating`);
+    if (RQI.todRisk(inp.hour) >= 0.5) causes.push(`${RQI.todLabel(inp.hour).toLowerCase()} timing`);
+    if (inp.surge > 1) causes.push(`the ${inp.surge}× surge`);
+    const factors = [
+      { label: "high cancellation risk", impact: RQI.rawScore(inp, 0, pen, cfg, cc) - base, good: P < 0.15,
+        badText: `${Math.round(res.cancel_prob)}% chance the rider cancels${causes.length ? ", mainly from " + joinList(causes) : ""}. A cancellation would waste the ${inp.pickupTime} min drive and ${rs(res.fuel_lost)} of fuel, then cost about ${rs(res.cancel_wait)} to find your next ride${res.pickup_place ? " from " + res.pickup_place.name : ""}.`,
+        goodText: `Low cancellation risk (${Math.round(res.cancel_prob)}%).` },
+      { label: `the dead zone at ${ward}`, impact: RQI.rawScore(inp, P, Math.min(minStay, pen), cfg, cc) - base, good: !res.dz.outside && res.dz.stay_wait <= 4 && !res.dz.move,
+        badText: res.dz.outside && res.dz.queue ? `Ending at ${ward} costs about ${rs(pen)}, from ${res.dz.move ? "driving back to the city" : `about ${res.dz.stay_wait} min in the airport queue`}.` : res.dz.outside ? `${ward} is outside the city’s demand data, so you’d drive back empty. That costs about ${rs(pen)}.` : `Ending in ${ward} costs about ${rs(pen)}, from waiting for the next ride${res.dz.move ? " or driving to a busier ward" : ""}.`,
+        goodText: `${ward} is busy, so your next ride should come quickly.` },
+      { label: "the long unpaid pickup", impact: RQI.rawScore({ ...inp, pickupDist: 0, pickupTime: 0 }, P, pen, cfg, cc - res.fuel_lost) - base, good: inp.pickupTime <= 4,
+        badText: `The ${inp.pickupDist} km, ${inp.pickupTime} min drive to the rider is unpaid time and fuel.`,
+        goodText: `Short pickup (${inp.pickupTime} min).` },
+    ].sort((a, b) => b.impact - a.impact);
+    const need = RQI.fareForTarget(inp, P, pen, cfg, cc);
+    const needTxt = need === null ? "" : Math.ceil(need) <= 0 ? "any fare" : rs(Math.ceil(need));
+    const top = factors[0];
+    let lead;
+    if (res.decision === "risk") lead = `Main reason: the rider is likely to cancel (${Math.round(res.cancel_prob)}%), and you’d waste a ${inp.pickupTime} min drive to reach them.`;
+    else if (res.decision === "marginal") lead = `Main reason: ${top.impact >= 3 ? top.label : "the fare is too low for the time this ride takes"}.` + (needTxt ? ` To hit your target of ₹${inp.target}/min, it would need to pay about ${needTxt} (it pays ${rs(inp.fare)}).` : "");
+    else lead = "This ride beats your target." + (needTxt ? ` It would still meet it at a fare as low as ${needTxt}.` : "");
+    const ul = $("whyList"); ul.innerHTML = "";
+    const add = (text, tagText, cls) => {
+      const li = document.createElement("li");
+      const s = document.createElement("span"); s.textContent = text;
+      const t = document.createElement("span"); t.className = `tag ${cls}`; t.textContent = tagText;
+      li.append(s, t); ul.appendChild(li);
+    };
+    factors.forEach(f => {
+      const shown = Math.round(clamp(base + f.impact) - clamp(base));
+      if (f.impact >= 2) add(f.badText, shown >= 1 ? `−${shown} pts` : "Hurts", "bad");
+      else if (f.good) add(f.goodText, "Good", "good");
+    });
+    if (!ul.children.length) add("No single factor is dragging this ride down much.", "Good", "good");
+    $("whyLead").textContent = lead;
+  }
+
+  function renderResult({ inp, res, cfg, wards }) {
+    const nightTarget = inp.target !== cfgFor(state.vehicle).TARGET ? `, night target ₹${+inp.target.toFixed(2)}/min` : "";
+    fillChip("resArt", "resText", `${String(inp.hour).padStart(2, "0")}:00, to ${res.dz.name}${nightTarget}`);
+    drawGauge(res.rqi_score);
+    const [t, d] = VERDICTS[res.decision];
+    $("verdict").className = `verdict ${res.decision}`;
+    $("vBadge").innerHTML = ICONS[res.decision];
+    $("vTitle").textContent = t; $("vText").textContent = d;
+    renderWhy(inp, res, cfg, wards);
+    drawMap(wards, res.dz);
+    if (RQI.isNight(inp.hour) && cfg.NIGHT_WAIT_MULT !== 1) {
+      $("dzSub").textContent += ` It’s night (10 p.m. to 5 a.m.), so ward wait times are ×${cfg.NIGHT_WAIT_MULT}.`;
+    }
+    const set = (id, txt, neg) => { $(id).textContent = txt; $(id).className = neg ? "neg" : ""; };
+    set("oCancel", `${res.cancel_prob.toFixed(2)}%`);
+    set("oFuel", rupee(res.fuel_cost));
+    set("oDz", rupee(res.dz.penalty));
+    set("oMargin", rupee(res.margin), res.margin < 0);
+    set("oSunk", rupee(res.sunk_cost));
+    set("oProfit", rupee(res.expected_profit), res.expected_profit < 0);
+    set("oTime", `${res.expected_time.toFixed(1)} min`);
+    set("oRate", `${rupee(res.expected_rate)} / min`, res.expected_rate < 0);
+  }
+
+  go(1);
+  $("h1").blur();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
